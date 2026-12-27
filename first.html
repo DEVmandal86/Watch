@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glyph watch assembly</title>
+<meta name="claude:search" content="A looping 3D animation where thousands of letters gather into gears, assemble a mechanical watch and scatter again. A code panel types underneath. Tap to pause.">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#8fa89c;font:11px/1.6 "Courier New",monospace}
+body{display:flex;flex-direction:column}
+canvas{flex:1;min-height:0;width:100%}
+#p{height:150px;padding:6px 12px;border-top:1px solid #24332d;overflow:hidden;white-space:pre;background:#050a08}
+#h{color:#e9c27a}
+</style>
+<canvas id="c"></canvas><div id="p"><div id="h"></div><div id="k"></div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),TAU=Math.PI*2,R=Math.random,LOOP=15;
+const clamp=v=>v<0?0:v>1?1:v, ease=v=>{v=clamp(v);return v*v*(3-2*v)}, mix=(a,b,t)=>a+(b-a)*t;
+const parts=[];let total=0;
+function part(o){const p=Object.assign({cx:0,cy:0,z:0,lift:0,at:0,spin:0,swing:0,pts:[]},o);parts.push(p);return p}
+function add(p,px,py,pz,col,light=1){
+  const s=Math.max(0,Math.min(5,(light*(2.2+R()*2.6+1.3*Math.cos(Math.atan2(py,px)*2+1)))|0));
+  const a=R()*TAU,d=200+R()*500;
+  p.pts.push([px,py,pz,col*6+s,(R()*8)|0,Math.cos(a)*d,Math.sin(a)*d,(R()-.5)*600,R()*.6]);total++;
+}
+function disc(p,r0,r1,n,col,z=0,th=4,light=1){
+  for(let i=0;i<n;i++){const a=R()*TAU,r=Math.sqrt(mix(r0*r0,r1*r1,R()));add(p,r*Math.cos(a),r*Math.sin(a),z+R()*th,col,light)}
+}
+function wall(p,r,h,n,col){for(let i=0;i<n;i++){const a=R()*TAU;add(p,r*Math.cos(a),r*Math.sin(a),R()*h,col,.8)}}
+function gear(cx,cy,r,teeth,z,lift,at,spin,col){
+  const g=part({cx,cy,z,lift,at,spin});
+  for(let i=0;i<r*r*.17+350;i++){                       // toothed rim
+    const a=R()*TAU,tooth=Math.cos(a*teeth)>0?r*.11:0,rr=mix(r*.78,r+tooth,R());
+    add(g,rr*Math.cos(a),rr*Math.sin(a),R()*7,col,rr>r*.93?1.15:.85);
+  }
+  for(let s=0;s<6;s++)for(let i=0;i<r*1.4;i++){         // spokes
+    const a=s*TAU/6,d=mix(8,r*.8,R()),w=(R()-.5)*r*.1;
+    add(g,d*Math.cos(a)-w*Math.sin(a),d*Math.sin(a)+w*Math.cos(a),R()*6,col);
+  }
+  disc(g,0,r*.2,180,1,5,5);disc(g,0,4,40,3,11,2);
+}
+// back plate and case
+const back=part({z:-30,lift:-190,at:3.6});disc(back,0,196,3200,0,0,3,.45);
+for(let r=40;r<200;r+=31)wall(back,r,3,r*2,0);
+const side=part({z:-30,lift:-125,at:4.2});wall(side,200,48,2600,0);wall(side,207,44,1200,0);
+// movement
+gear(-62,48,82,44,-18,-85,.2,.35,0);
+gear(58,66,58,32,-8,-50,1.5,-.55,0);
+gear(78,-42,48,26,0,-15,2.3,.8,0);
+gear(-18,-78,62,34,-5,20,2.9,-.5,0);
+gear(8,8,36,18,8,50,3.3,1.1,0);
+const bal=part({cx:-92,cy:-28,z:12,lift:75,at:3.8,swing:2.4});
+disc(bal,35,42,650,1);disc(bal,0,5,50,3,6);
+for(let i=0;i<260;i++){const f=R(),a=f*TAU*4;add(bal,(5+27*f)*Math.cos(a),(5+27*f)*Math.sin(a),5,1)}
+for(let i=0;i<160;i++)add(bal,mix(-38,38,R()),(R()-.5)*4,4,1);
+for(const [a,b] of [[-30,30],[96,10],[40,108]]){const j=part({cx:a,cy:b,z:14,lift:75,at:4});disc(j,0,6,70,3);disc(j,7,11,90,1)}
+// chapter ring with 60 minute marks
+const dial=part({z:22,lift:130,at:5});disc(dial,152,190,2400,1,0,2,.7);
+for(let m=0;m<60;m++){const a=m*TAU/60,big=m%5==0;
+  for(let i=0;i<(big?60:8);i++){const r=mix(big?156:178,186,R()),w=(R()-.5)*(big?7:2);
+    add(dial,r*Math.cos(a)-w*Math.sin(a),r*Math.sin(a)+w*Math.cos(a),4,big?0:1,1.3)}}
+function hand(len,w,z,at,col){const h=part({z,lift:185,at,hand:true});
+  for(let i=0;i<len*w*.45;i++){const f=R(),y=mix(18,-len,f);add(h,(R()-.5)*w*(1-.85*f),y,R()*3,col,1.4)}
+  disc(h,0,w,60,0,3);return h}
+const hr=hand(98,15,32,6,1),mn=hand(146,11,37,6.3,1),sc=hand(160,4,42,6.6,3);
+const bez=part({z:24,lift:235,at:4.8});
+for(let i=0;i<3800;i++){const a=R()*TAU,b=R()*Math.PI,r=202+11*Math.cos(b);add(bez,r*Math.cos(a),r*Math.sin(a),11*Math.sin(b),0,.6+.6*Math.sin(b))}
+// strap, lugs and crown
+const strap=part({z:-20,lift:-125,at:6.4});
+for(const dir of [-1,1])for(let i=0;i<2600;i++){
+  const f=R(),u=R()*2-1,y=dir*(196+f*190),w=92-20*f;
+  add(strap,u*w,y,-70*f*f,Math.abs(Math.abs(u)-.82)<.04?1:2,Math.abs(u)>.9?.5:.9);
+}
+for(const sx of [-1,1])for(const sy of [-1,1])for(let i=0;i<220;i++){const f=R();add(strap,sx*(105-8*f)+(R()-.5)*20,sy*(170+f*55),R()*14,0)}
+const crown=part({cx:218,z:-18,lift:-125,at:6.6});
+for(let i=0;i<500;i++){const u=R()*24,y=R()*44-22;add(crown,u-4,y,(y/4|0)%2?14:8,0)}
+parts.unshift(parts.splice(parts.indexOf(strap),1)[0]);
+// glyph sprites: 4 metals x 6 shades x 8 letters
+const PAL=[[255,190,80],[235,232,215],[150,105,70],[255,70,90]],CH='WATCH01#',sprites=[];
+for(const c of PAL)for(let s=0;s<6;s++)for(const ch of CH){
+  const e=document.createElement('canvas');e.width=e.height=16;const g=e.getContext('2d'),k=.72+s*.056;
+  g.font='bold 13px monospace';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=`rgb(${c.map(v=>Math.min(255,v*k)|0)})`;g.lineWidth=2;g.lineJoin='round';g.strokeStyle='#000';g.strokeText(ch,8,9);g.fillText(ch,8,9);sprites.push(e);
+}
+const source=[gear,add,disc,wall,hand,frame].map(String).join('\n\n').split('\n');
+let t=0,last=null,paused=false;cv.onclick=()=>paused=!paused;
+function frame(ms){
+  if(last!==null&&!paused)t=(t+Math.min(ms-last,100)/1000)%LOOP;last=ms;
+  const d=Math.min(devicePixelRatio||1,1.5),W=cv.clientWidth*d,H=cv.clientHeight*d;
+  if(cv.width!==(W|0)||cv.height!==(H|0)){cv.width=W;cv.height=H}
+  x.clearRect(0,0,W,H);
+  const open=1-ease((t-8)/2.5), zoom=Math.min(W/480,H/640)*mix(1,.88,open);
+  const tilt=mix(.16,1.08,open),yaw=-.65*open+.07*Math.sin(t*.9);
+  const ct=Math.cos(tilt),st=Math.sin(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const tick=t,size=8*zoom;
+  hr.spin=0;
+  for(const p of parts){
+    let a=p.spin*tick+(p.swing?p.swing*Math.sin(t*9):0);
+    if(p===hr)a=-1.05+t*.01; if(p===mn)a=1.05+t*.1; if(p===sc)a=tick*TAU/12;
+    const ca=Math.cos(a),sa=Math.sin(a),z0=p.z+p.lift*open;
+    for(let j=0;j<p.pts.length;j++){const q=p.pts[j];
+      const inn=ease((t-p.at-q[8])/1.1),out=ease((t-13.6-q[8]*.6)/1),k=inn*(1-out);
+      if(inn<=0)continue;
+      const loose=1-k;
+      let X=p.cx+q[0]*ca-q[1]*sa+q[5]*loose, Y=p.cy+q[0]*sa+q[1]*ca+q[6]*loose, Z=z0+q[2]+q[7]*loose;
+      const rx=X*cy-Y*sy, ry=X*sy+Y*cy;
+      const py=ry*ct-Z*st, depth=ry*st+Z*ct, s=900/(900-depth);
+      x.globalAlpha=Math.min(1,k*1.6);
+      const w=size*s;
+      x.drawImage(sprites[q[3]*8+q[4]],W/2+rx*zoom*s-w/2,H/2+py*zoom*s-w/2,w,w);
+    }
+  }
+  x.globalAlpha=1;
+  const stage=t<3.6?'cutting gears':t<6?'turning the case':t<8?'setting the hands':t<10.5?'assembling':t<13.6?'ticking':'scattering';
+  document.getElementById('h').textContent=`glyph_watch > ${stage}   ${total} glyphs   frame ${t*30|0}/450`;
+  const n=(t*90|0),line=Math.floor(n/30),from=Math.max(0,line-6);
+  document.getElementById('k').textContent=source.slice(from,line).join('\n')+'\n'+(source[line]||'').slice(0,(n%30)*3)+'▌';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
